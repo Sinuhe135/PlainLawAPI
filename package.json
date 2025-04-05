@@ -20,6 +20,8 @@
     "joi": "^17.13.3",
     "jsonwebtoken": "^9.0.2",
     "mysql2": "^3.10.3",
-    "openai": "^4.71.1"
+    "nodemon": "^3.1.9",
+    "openai": "^4.71.1",
+    "tesseract.js": "^6.0.0"
   }
 }
