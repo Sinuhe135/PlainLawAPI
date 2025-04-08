@@ -1,0 +1,11 @@
+services:
+  web:
+    build:
+      context: .
+    ports:
+      - "3000:3000"
+
+  db:
+    restart: always
+    build:
+      context: db
