@@ -2,8 +2,8 @@ const express = require('express');
 const router = express.Router();
 const controller = require('./controller.js');
 
-router.post('/recognize_img', async (req,res) =>{
-    await controller.recognize_img(req,res);
+router.post('/recognize_imgs', async (req,res) =>{
+    await controller.recognize_imgs(req,res);
 });
 
 module.exports = router;
