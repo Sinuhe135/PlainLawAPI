@@ -3,6 +3,7 @@ const validateSummary = require('./schemas/summary.js');
 const validateParamId = require('../../utils/schemas/paramId.js');
 const validateParamPage = require('../../utils/schemas/paramPage.js');
 const response = require('../../utils/responses.js');
+const pLimit = require('p-limit').default;
 const {OpenAI} = require("openai");
 const {createSummary,getSummary,getAllSummaries,getNumberOfPages, deleteSummary} = require('../../databaseUtils/summary.js');
 
@@ -122,6 +123,8 @@ function formatContent(paragraphs)
     return content;
 }
 
+const api_limit = pLimit(5);
+
 async function postRoot(req,res)
 {
     try {
@@ -132,20 +135,9 @@ async function postRoot(req,res)
             return;
         }
         const body = validation.value;
-        
-        let proccessedParagraphs = [];
-        let paragraphNumber = 0;
-        while(paragraphNumber<body.termsConditions.length)
-        {
-            const chatGTPResponse = await requestChatGPT(body.termsConditions[paragraphNumber]);
 
-            if(chatGTPResponse !== 'Descartado')
-            {
-                proccessedParagraphs.push(chatGTPResponse);
-            }
-
-            paragraphNumber++;
-        }
+        const reqs = body.termsConditions.map(r => api_limit(requestChatGPT, r));
+        const proccessedParagraphs = (await Promise.all(reqs)).filter(x => x != 'Descartado');
 
         if(proccessedParagraphs.length===0)
         {
