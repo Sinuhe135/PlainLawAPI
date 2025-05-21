@@ -3,6 +3,7 @@ const Joi = require('joi');
 const {OpenAI} = require("openai");
 const { fileTypeFromBuffer, FileTypeResult } = require('file-type');
 const { success, error } = require('../../utils/responses');
+const pLimit = require('p-limit').default;
 
 const maxImageSize = 67108864; // 64MB
 
@@ -71,6 +72,8 @@ async function ocr_chatgpt(image, fileType)
 
 const allowedImageTypes = ['image/png', 'image/jpeg', 'image/gif'];
 
+const api_limit = pLimit(5);
+
 async function recognize_imgs(req,res)
 {
     const validation = imageSchema.validate(req.body);
@@ -96,14 +99,14 @@ async function recognize_imgs(req,res)
         return;
     }
 
-    const jobs = await Promise.all(imgs.map(async (img) => {
+    const jobs = await Promise.all(imgs.map(api_limit(async (img) => {
         const job = await ocr_chatgpt(img.data, img.fileType);
         return {
             id: img.id,
             text: job.data.text,
             confidence: job.data.confidence,
         };
-    }));
+    })));
 
     success(req, res, { imgs: jobs });
 }
