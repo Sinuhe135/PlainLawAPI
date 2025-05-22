@@ -28,15 +28,13 @@ async function ocr_detect(image)
     return await scheduler.addJob('recognize', image);
 }
 
+const allowedImageTypes = ['image/png', 'image/jpeg', 'image/gif'];
+
 const openai = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
 });
 
-/**
- * @param {Buffer} image
- * @param {FileTypeResult} fileType
- */
-async function ocr_chatgpt(image, fileType)
+async function ocr_chatgpt_(image, fileType)
 {
     if (!allowedImageTypes.includes(fileType.mime))
     {
@@ -46,7 +44,7 @@ async function ocr_chatgpt(image, fileType)
     const b64 = image.toString('base64');
     const base64 = `data:${fileType.mime};base64,${b64}`;
 
-    const ocrPrompt = 'Extrae el texto dentro la siguiente imagen. No añadas texto que no este contenido dentro de ella. En caso de que haya error, reportalo como "error: ", seguido del texto de error.';
+    const ocrPrompt = 'Extrae el unicamente el texto legible por humanos dentro de la imagen, aún si el texto está truncado. Indica titulos como "subtitulo - Texto va aquí". Corrige saltos de líneas evidentes y errores menores de puntiación, pero **NO hagas otra clase de modificaciones** el contenido original que no te indique. No añadas comentarios. Reporta la confianza del OCR como "confidence: [0-100]", seguido de "status: ok" o "status: error" en la segunda linea. El texto resultante de la imagen o del error sigue después.';
 
     const completion = await openai.chat.completions.create({
         model: "o4-mini",
@@ -70,9 +68,18 @@ async function ocr_chatgpt(image, fileType)
     return {data: {text: text, confidence: 90}};
 }
 
-const allowedImageTypes = ['image/png', 'image/jpeg', 'image/gif'];
+var ocr_chatgpt_in_flight = 0;
 
 const api_limit = pLimit(5);
+
+/**
+ * @param {Buffer} image
+ * @param {FileTypeResult} fileType
+ */
+async function ocr_chatgpt(image, fileType)
+{
+    return await api_limit(async () => await ocr_chatgpt_(image, fileType));
+}
 
 async function recognize_imgs(req,res)
 {
